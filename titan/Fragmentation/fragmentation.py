@@ -208,7 +208,14 @@ def demise_components(titan, i, joints_id, options):
 
         from ..Dynamics.propagation import construct_state_vector
         construct_state_vector(titan.assembly[-1], augmented=options.dynamics.augmented_state)
-        titan.assembly[-1].unmodded_angles = titan.assembly[i].unmodded_angles
+        
+        #Fragmentation is checked before the first propagation step, so a fragmentation
+        #on iteration 0 finds no unmodded_angles to inherit yet. Leaving it unset lets
+        #propagation lazily initialise it from the roll/pitch/yaw copied above.
+        # devnote: introduced due to AERIS: failure tree could trigger fragmentation. hasattr check avoids error 
+        if hasattr(titan.assembly[i], 'unmodded_angles'):
+            titan.assembly[-1].unmodded_angles = titan.assembly[i].unmodded_angles
+        #
         if options.thermal.ablation_mode=='byproducts':
             from Thermal.byproducts import Byproducts
             titan.assembly[-1].byproducts = Byproducts(len(titan.assembly[-1].mesh.facet_area),cutoff=options.thermal.mf_cutoff)
@@ -620,16 +627,6 @@ def fragmentation(titan, options):
                     #Latching so the component is only separated once
                     obj.failure_separated = True
 
-                """    
-                elif obj.trigger_type == 'Stress' and assembly.trajectory.stress_ratio >= 0.:
-                    if (assembly_id == it).any() == False: assembly_id = np.append(assembly_id, it)
-                    print ('Stress Fragmentation occured in %s'%(assembly.trajectory.max_stress_obj))
-                    print ('max stress vol id: ', assembly.trajectory.max_stress_ratio_vol_id)
-                    if assembly.trajectory.max_stress_ratio_vol_id == obj.id:
-                        joints_id = np.append(joints_id, k)
-                        # assembly_id = np.append(assembly_id, it)
-                        # trajectory[it].stress_ratio = -1
-                """
             if obj.type == 'Explosive':
                 if obj.trigger_type.lower() == 'temperature' and obj.temperature >= obj.trigger_value:
 
@@ -641,6 +638,21 @@ def fragmentation(titan, options):
                     build_new_assemblies(new_fragments, titan, options, it, explosion_parameters)
                     objs_id = np.append(objs_id, _id)
                     titan.delta_t = collision.compute_time_resolution(titan, options, options.collision.max_depth)
+
+                elif obj.failed and not obj.failure_separated: # devnote: from AERIS, can remove 'and not'
+
+                    print ('Explosion occured due to component failure! AERIS {} Fragmentation for {}. '.format(obj.failure_mode, obj.name))
+                    # devnote: copied from others
+                    rng = titan.rng if hasattr(titan,'rng') else None
+                    new_fragments, explosion_parameters = fracture_object(obj, titan.assembly[it], options, titan.delta_t, rng)
+                    
+                    build_new_assemblies(new_fragments, titan, options, it, explosion_parameters)
+                    objs_id = np.append(objs_id, _id)
+                    titan.delta_t = collision.compute_time_resolution(titan, options, options.collision.max_depth)
+
+                    #Latching so the component is only separated once
+                    # devnote: left this as legacy, but if explodes object must be deleted and replaced by fragments
+                    obj.failure_separated = True
 
                 elif obj.trigger_type.lower() == 'altitude' and titan.assembly[it].trajectory.altitude <= obj.trigger_value:
 

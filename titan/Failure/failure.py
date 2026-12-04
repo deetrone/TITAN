@@ -90,9 +90,11 @@ def _load_api():
 
     _here = os.path.dirname(os.path.abspath(__file__))
     boom_root = os.path.join(_here, "../..", "aeris-boom") # devnote: extra .. since now we are in titan
-    boom_python = os.path.join(boom_root, "pyaeris_boum")
+    boom_python = os.path.join(boom_root, "pyaeris_boum") # 0.3 < version < 1.3, deafult
     if not os.path.isdir(boom_python):
-        boom_python = os.path.join(boom_root, "aeris-boom", "python")
+        boom_python = os.path.join(boom_root, "pyaeris_boom") # version > 1.3
+    if not os.path.isdir(boom_python):
+        boom_python = os.path.join(boom_root, "python") # version < 0.3
     if boom_python not in sys.path:
         sys.path.insert(0, boom_python)
 
@@ -131,9 +133,6 @@ class WaterTankSpec:
     initialTemperature: float
     nominalBurstPressure: float
     nominalTemperature: float
-    #nominalUltimateTensileStrength: float
-    #liqVolume: float
-    #liqMass: float
     propMass: float
     gasMass: float
 
@@ -144,9 +143,6 @@ class WaterTankSpec:
             self.initialTemperature,
             self.nominalBurstPressure,
             self.nominalTemperature,
-            #self.nominalUltimateTensileStrength,
-            #self.liqVolume,
-            #self.liqMass,
             self.propMass,
             self.gasMass,
         ]
@@ -162,9 +158,6 @@ class FuelTankSpec:
     initialTemperature: float
     nominalBurstPressure: float
     nominalTemperature: float
-    #nominalUltimateTensileStrength: float
-    #liqVolume: float
-    #liqMass: float
     propMass: float
     gasMass: float
 
@@ -176,9 +169,6 @@ class FuelTankSpec:
             self.initialTemperature,
             self.nominalBurstPressure,
             self.nominalTemperature,
-            #self.nominalUltimateTensileStrength,
-            #self.liqVolume,
-            #self.liqMass,
             self.propMass,
             self.gasMass,
         ]
@@ -316,6 +306,7 @@ def _eval_water_tank_burst_lsf(x, temperature, mass):
 
     trigger = api.CheckExplosionTriggersTankBurstLSF(tank_id, temperature)
     api.RemoveComponent(tank_id)
+    open("trigger_debug.txt", "a").write(f"trigger: {trigger}, Temperature: {temperature}\n")
     return trigger
 
 
@@ -363,6 +354,7 @@ def _eval_battery_lsf(x, temperature, mass, time, soc):
     #nrCells = 20
 
     # devnote: wall material based on educated guess, argument does not appear in RTech docs.
+    # devnote: liner material is now supported for battery. check with RTech
     battery_id = api.CreateBatteryEnvironment(
         DramaPrimitive.SPHERE, dummy_aeboom["shape_params"], "drama-CFRP", mass, room_volume, 
         initialACR, ventDistanceFromCeiling, geometry, chemistry, nominalCapacity, initial_temp, time, 
@@ -477,8 +469,7 @@ class FailureEngine:
         api.Init(material_db, titan.seed)
 
         # Pass all aeris-boom model parameters.
-        # devnote: setting all model parameters, True means hard-code printing set values to terminal via API
-        api.SetTankModelParameters(*titan.aerisboom_parameters.tank_params(), True) ##heat variation tolerance does not exist anymore ?
+        api.SetTankModelParameters(*titan.aerisboom_parameters.tank_params(), True) 
         api.SetBatteryModelParameters(*titan.aerisboom_parameters.battery_params(), True) 
         api.SetBreakupModelParameters(*titan.aerisboom_parameters.breakup_params(), True) ## always set but if TITAN is used also set that one...
 

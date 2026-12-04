@@ -335,7 +335,7 @@ def mesh_check(folder, density, target_volume=None, threshold=10.0, delete_bad=F
                                    '-o'])
             
         if proc.returncode==1:
-            if not delete_bad: pass#return False
+            if not delete_bad: return False
             else: pathlib.Path(frag).unlink()
 
     if target_volume is not None and threshold>0:

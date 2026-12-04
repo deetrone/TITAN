@@ -184,7 +184,7 @@ library_addresses = {assembly_address    : ['ECEF_x','ECEF_y','ECEF_z','ECEF_u',
                                             'RIC_x','RIC_y','RIC_z','RIC_u','RIC_v','RIC_w',
                                             'TVN_x','TVN_y','TVN_z','TVN_u','TVN_v','TVN_w'],
                      trajectory_address  : ['altitude','gamma','chi','velocity','latitude','longitude'],
-                     component_address   : ['trigger__','temperature__'] + [f + "__" for f in _TANK_COMPONENT_UQ_FIELDS] + [f + "__" for f in _BATTERY_COMPONENT_UQ_FIELDS],
+                     component_address   : ['trigger__','temperature__'] + ['kinetic_factor__'] + [f + "__" for f in _TANK_COMPONENT_UQ_FIELDS] + [f + "__" for f in _BATTERY_COMPONENT_UQ_FIELDS],
                      option_aero_address : ['catalycity','CP_mult','CTau_mult','CH_mult'],
                      option_traj_address : ['ECI_x','ECI_y','ECI_z','ECI_u','ECI_v','ECI_w','ECI_epoch_UNIX'],
                      option_free_address : ['density_mult'],
@@ -222,7 +222,7 @@ library_assignments = {'ECEF_x'         : ['state_vector', 0],
                        'slip'           : ['slip'],
                        'trigger__'      : ['trigger_value'],
                        'temperature__'  : ['temperature'],
-                           # AERIS failure-tree parameters -> component.uq_parameters[field]
+                        # AERIS failure-tree parameters -> component.uq_parameters[field]
                         **{f + "__": ["uq_parameters", f] for f in _TANK_COMPONENT_UQ_FIELDS},
                         **{f + "__": ["uq_parameters", f] for f in _BATTERY_COMPONENT_UQ_FIELDS},
                        'Ixx'            : ['inertia', [0,0]],
@@ -233,7 +233,7 @@ library_assignments = {'ECEF_x'         : ['state_vector', 0],
                        'Ixz'            : ['inertia', [0,2]],
                        'ECI_epoch_UNIX' : ['trajectory_epoch'],
                        'catalycity'     : ['cat_rate'],
-                        # AERIS-BOOM model parameters, NEWNOTE: check if this is correct, I think it should be.
+                        # AERIS-BOOM model parameters
                         **{f : [f] for f in _AEBOOM_TANK_MODEL_UQ_FIELDS},
                         **{f : [f] for f in _AEBOOM_BATTERY_MODEL_UQ_FIELDS},
                         **{f : [f] for f in _AEBOOM_BREAKUP_MODEL_UQ_FIELDS},
@@ -253,6 +253,7 @@ library_assignments = {'ECEF_x'         : ['state_vector', 0],
                        'TVN_u'          : ['RIC', 3],
                        'TVN_v'          : ['RIC', 4],
                        'TVN_w'          : ['RIC', 5],
+                       'kinetic_factor__' : ['explosion_kinetic_factor'],
                        }
 
 def library_check(name : str):

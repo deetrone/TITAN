@@ -127,6 +127,10 @@ class Component():
         #: UQMapper. Empty for untagged/regular components.
         self.uq_parameters = {}
 
+        #: [float]
+        # devnote: made this for testing the assignment
+        self.explosion_kinetic_factor = None
+
         #: [bool] Set by the AERIS failure tree when this component's limit state is
         #: crossed. Fragmentation separates a failed Primitive from its assembly.
         self.failed = False
@@ -187,6 +191,8 @@ class Component():
 :param explosive_parameters: Value for explosive parameters.
 :type explosive_parameters: Any"""
         if self.type == 'Explosive':
+            if self.explosion_kinetic_factor is not None:
+                explosive_parameters[3] = self.explosion_kinetic_factor
             self.explosive = Explosive(explosive_parameters)
         #: [str] Type of trigger for type joint (Altitude, Temperature, Stress)
         self.trigger_type = trigger_type
@@ -400,7 +406,7 @@ class Explosive():
         self.energy = float(explosive_parameters[2])
 
         #: [float] Amount of energy converted into in kinetic energy if using nasa_conservation
-        self.kinetic_factor = float(explosive_parameters[3])
+        self.kinetic_factor = float(explosive_parameters[3])            
 
         #: [float] Wider fractures remove more of an objects initial volume (and mass) but make the fracture algorithm more robust
         self.crack_width = float(explosive_parameters[4])

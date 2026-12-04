@@ -65,6 +65,11 @@ def propagate(titan, options):
     current_state_vectors, state_vectors_prior, derivatives_prior = collect_state_vectors(titan, options)
 
     time_step = options.dynamics.time_step if not hasattr(titan,'rk_adapt') else options.dynamics.dt_max
+
+    # Introduced conditional to deal with AERIS iter 0 explosions.
+    if not hasattr(titan, 'groups'):
+        _, titan.groups, _ = aerothermo.SoI_assembly_groups(titan.assembly, options.aerothermo.SoI_rad)
+    #
     if options.collision.flag and len(titan.assembly)>1 and np.any(np.array([len(group) for group in titan.groups])>1):
         #Check collision for future time intervals with respect to current time-step velocity
         minLref = np.min([_assembly.Lref for _assembly in titan.assembly])
@@ -74,7 +79,7 @@ def propagate(titan, options):
             del titan.body_length_dt
         time_to_impact = collision.find_ToI_timestep(titan, options, time_step)
         time_step = time_to_impact
-    
+
     
     for _assembly in titan.assembly: 
         _assembly.prev_surf_data = deepcopy(output.create_surface_solution(_assembly, options).cell_data)
@@ -121,8 +126,6 @@ def propagate(titan, options):
         _assembly.state_vector = new_state_vectors[i_assem]
         for i_angle, angle in enumerate(angle_names): 
             _assembly.unmodded_angles[i_angle]+=time_step*_assembly.state_vector[10+i_angle]
-    
-
     
     titan.time += time_step
     titan.time = round(titan.time,5)
